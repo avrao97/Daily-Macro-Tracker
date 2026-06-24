@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Macro Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --text: #e8eaf0;
+      --muted: #7a7f9a;
+      --accent-cal: #f97316;
+      --accent-pro: #6366f1;
+      --accent-carbs: #22c55e;
+      --accent-fat: #eab308;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header .date {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+    }
+
+    .card-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    /* Progress bars */
+    .progress-item {
+      margin-bottom: 16px;
+    }
+
+    .progress-item:last-child { margin-bottom: 0; }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .progress-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .progress-value {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .progress-value span.current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+      min-width: 0;
+    }
+
+    .progress-fill.cal { background: var(--accent-cal); }
+    .progress-fill.pro { background: var(--accent-pro); }
+
+    .progress-fill.over {
+      background: var(--danger);
+    }
+
+    /* Totals grid */
+    .totals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .total-item {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .total-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .total-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .total-item:nth-child(1) .total-value { color: var(--accent-cal); }
+    .total-item:nth-child(2) .total-value { color: var(--accent-pro); }
+    .total-item:nth-child(3) .total-value { color: var(--accent-carbs); }
+    .total-item:nth-child(4) .total-value { color: var(--accent-fat); }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent-pro);
+    }
+
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button { display: none; }
+
+    .btn-add {
+      width: 100%;
+      padding: 11px;
+      background: var(--accent-pro);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-add:hover { opacity: 0.85; }
+
+    .error-msg {
+      font-size: 0.78rem;
+      color: var(--danger);
+      min-height: 18px;
+      margin-top: 6px;
+    }
+
+    /* Meal list */
+    .meal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meal-item {
+      display: flex;
+      align-items: center;
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+
+    .meal-name {
+      flex: 1;
+      font-size: 0.9rem;
+      font-weight: 500;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meal-macros {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .meal-macro {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .meal-macro span {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .btn-delete, .btn-edit {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+
+    .btn-delete:hover { color: var(--danger); }
+    .btn-edit:hover { color: var(--accent-pro); }
+
+    .btn-cancel {
+      width: 100%;
+      padding: 11px;
+      background: none;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .btn-cancel:hover { color: var(--text); border-color: var(--muted); }
+
+    .form-editing .card-title::after {
+      content: ' — editing';
+      color: var(--accent-pro);
+      text-transform: none;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .meal-item.is-editing {
+      outline: 2px solid var(--accent-pro);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 24px 0;
+    }
+
+    /* Mobile */
+    @media (max-width: 480px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-group:first-child {
+        grid-column: 1 / -1;
+      }
+      .totals-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .meal-macros {
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Daily Macro Tracker</h1>
+    <span class="date" id="headerDate"></span>
+  </header>
+
+  <!-- Progress bars -->
+  <div class="card">
+    <div class="card-title">Progress</div>
+
+    <div class="progress-item">
+      <div class="progress-header">
+        <span class="progress-label">Calories</span>
+        <span class="progress-value"><span class="current" id="calCurrent">0</span> / 2,100 kcal</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill cal" id="calBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="progress-item">
+      <div class="progress-header">
+        <span class="progress-label">Protein</span>
+        <span class="progress-value"><span class="current" id="proCurrent">0</span> / 160 g</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill pro" id="proBar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-macro totals -->
+  <div class="card">
+    <div class="card-title">Today's Totals</div>
+    <div class="totals-grid">
+      <div class="total-item">
+        <div class="total-value" id="totalCal">0</div>
+        <div class="total-label">kcal</div>
+      </div>
+      <div class="total-item">
+        <div class="total-value" id="totalPro">0g</div>
+        <div class="total-label">protein</div>
+      </div>
+      <div class="total-item">
+        <div class="total-value" id="totalCarbs">0g</div>
+        <div class="total-label">carbs</div>
+      </div>
+      <div class="total-item">
+        <div class="total-value" id="totalFat">0g</div>
+        <div class="total-label">fat</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add meal form -->
+  <div class="card">
+    <div class="card-title">Add a Meal</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Meal name</label>
+        <input type="text" id="inputName" placeholder="e.g. Oatmeal" />
+      </div>
+      <div class="form-group">
+        <label>Calories</label>
+        <input type="number" id="inputCal" placeholder="300" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Protein (g)</label>
+        <input type="number" id="inputPro" placeholder="10" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Carbs (g)</label>
+        <input type="number" id="inputCarbs" placeholder="54" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Fat (g)</label>
+        <input type="number" id="inputFat" placeholder="5" min="0" />
+      </div>
+    </div>
+    <button class="btn-add" id="btnSubmit" onclick="handleSubmit()">Add Meal</button>
+    <button class="btn-cancel" id="btnCancel" style="display:none" onclick="cancelEdit()">Cancel</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- Meal log -->
+  <div class="card">
+    <div class="card-title">Today's Meals</div>
+    <div class="meal-list" id="mealList"></div>
+  </div>
+
+</div>
+
+<script>
+  const TARGETS = { calories: 2100, protein: 160 };
+  const STORAGE_KEY = 'macroTracker';
+
+  // --- Data ---
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data.date === todayStr()) return data;
+      }
+    } catch (_) {}
+    return { date: todayStr(), meals: [] };
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  // --- Meals ---
+
+  function addMeal(name, calories, protein, carbs, fat) {
+    const data = loadData();
+    data.meals.push({ id: Date.now(), name, calories, protein, carbs, fat });
+    saveData(data);
+    render();
+  }
+
+  function deleteMeal(id) {
+    const data = loadData();
+    data.meals = data.meals.filter(m => m.id !== id);
+    saveData(data);
+    render();
+  }
+
+  function getTotals() {
+    const { meals } = loadData();
+    return meals.reduce(
+      (acc, m) => ({
+        calories: acc.calories + m.calories,
+        protein: acc.protein + m.protein,
+        carbs: acc.carbs + m.carbs,
+        fat: acc.fat + m.fat,
+      }),
+      { calories: 0, protein: 0, carbs: 0, fat: 0 }
+    );
+  }
+
+  // --- Render ---
+
+  function renderProgress(totals) {
+    const calPct = Math.min((totals.calories / TARGETS.calories) * 100, 100);
+    const proPct = Math.min((totals.protein / TARGETS.protein) * 100, 100);
+    const calOver = totals.calories > TARGETS.calories;
+    const proOver = totals.protein > TARGETS.protein;
+
+    document.getElementById('calCurrent').textContent = totals.calories.toLocaleString();
+    document.getElementById('calBar').style.width = calPct + '%';
+    document.getElementById('calBar').classList.toggle('over', calOver);
+
+    document.getElementById('proCurrent').textContent = totals.protein;
+    document.getElementById('proBar').style.width = proPct + '%';
+    document.getElementById('proBar').classList.toggle('over', proOver);
+  }
+
+  function renderTotals(totals) {
+    document.getElementById('totalCal').textContent = totals.calories.toLocaleString();
+    document.getElementById('totalPro').textContent = totals.protein + 'g';
+    document.getElementById('totalCarbs').textContent = totals.carbs + 'g';
+    document.getElementById('totalFat').textContent = totals.fat + 'g';
+  }
+
+  function renderMealList() {
+    const { meals } = loadData();
+    const list = document.getElementById('mealList');
+
+    if (meals.length === 0) {
+      list.innerHTML = '<div class="empty-state">No meals logged yet — add your first one above.</div>';
+      return;
+    }
+
+    list.innerHTML = meals.map(m => `
+      <div class="meal-item">
+        <span class="meal-name">${escHtml(m.name)}</span>
+        <div class="meal-macros">
+          <span class="meal-macro"><span>${m.calories}</span> kcal</span>
+          <span class="meal-macro"><span>${m.protein}g</span> pro</span>
+          <span class="meal-macro"><span>${m.carbs}g</span> carbs</span>
+          <span class="meal-macro"><span>${m.fat}g</span> fat</span>
+        </div>
+        <button class="btn-edit" onclick="startEdit(${m.id})" aria-label="Edit meal">✎</button>
+        <button class="btn-delete" onclick="deleteMeal(${m.id})" aria-label="Delete meal">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function render() {
+    const totals = getTotals();
+    renderProgress(totals);
+    renderTotals(totals);
+    renderMealList();
+  }
+
+  // --- Form ---
+
+  let editingId = null;
+
+  function getFormValues() {
+    return {
+      name:  document.getElementById('inputName').value.trim(),
+      cal:   parseFloat(document.getElementById('inputCal').value),
+      pro:   parseFloat(document.getElementById('inputPro').value),
+      carbs: parseFloat(document.getElementById('inputCarbs').value),
+      fat:   parseFloat(document.getElementById('inputFat').value),
+    };
+  }
+
+  function validateForm({ name, cal, pro, carbs, fat }) {
+    const errEl = document.getElementById('errorMsg');
+    if (!name)                   { errEl.textContent = 'Please enter a meal name.'; return false; }
+    if (isNaN(cal) || cal < 0)   { errEl.textContent = 'Please enter valid calories.'; return false; }
+    if (isNaN(pro) || pro < 0)   { errEl.textContent = 'Please enter valid protein.'; return false; }
+    if (isNaN(carbs) || carbs < 0) { errEl.textContent = 'Please enter valid carbs.'; return false; }
+    if (isNaN(fat) || fat < 0)   { errEl.textContent = 'Please enter valid fat.'; return false; }
+    errEl.textContent = '';
+    return true;
+  }
+
+  function clearForm() {
+    ['inputName','inputCal','inputPro','inputCarbs','inputFat'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('inputName').focus();
+  }
+
+  function handleSubmit() {
+    const vals = getFormValues();
+    if (!validateForm(vals)) return;
+    if (editingId !== null) {
+      editMeal(editingId, vals.name, Math.round(vals.cal), Math.round(vals.pro), Math.round(vals.carbs), Math.round(vals.fat));
+    } else {
+      addMeal(vals.name, Math.round(vals.cal), Math.round(vals.pro), Math.round(vals.carbs), Math.round(vals.fat));
+    }
+    cancelEdit();
+  }
+
+  function startEdit(id) {
+    const { meals } = loadData();
+    const meal = meals.find(m => m.id === id);
+    if (!meal) return;
+
+    editingId = id;
+    document.getElementById('inputName').value  = meal.name;
+    document.getElementById('inputCal').value   = meal.calories;
+    document.getElementById('inputPro').value   = meal.protein;
+    document.getElementById('inputCarbs').value = meal.carbs;
+    document.getElementById('inputFat').value   = meal.fat;
+
+    document.getElementById('btnSubmit').textContent = 'Save Changes';
+    document.getElementById('btnCancel').style.display = 'block';
+    document.querySelector('.card:nth-child(4)').classList.add('form-editing');
+    document.getElementById('inputName').focus();
+
+    // highlight the meal being edited
+    render();
+    document.querySelectorAll('.meal-item').forEach(el => {
+      el.classList.toggle('is-editing', el.querySelector(`[onclick="startEdit(${id})"]`) !== null);
+    });
+
+    document.querySelector('.card:nth-child(4)').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    clearForm();
+    document.getElementById('btnSubmit').textContent = 'Add Meal';
+    document.getElementById('btnCancel').style.display = 'none';
+    document.querySelector('.card:nth-child(4)').classList.remove('form-editing');
+    document.getElementById('errorMsg').textContent = '';
+    render();
+  }
+
+  function editMeal(id, name, calories, protein, carbs, fat) {
+    const data = loadData();
+    const idx = data.meals.findIndex(m => m.id === id);
+    if (idx === -1) return;
+    data.meals[idx] = { id, name, calories, protein, carbs, fat };
+    saveData(data);
+  }
+
+  // Submit on Enter key in any input
+  document.querySelectorAll('input').forEach(el => {
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+  });
+
+  // --- Utils ---
+
+  function escHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // --- Init ---
+
+  const dateEl = document.getElementById('headerDate');
+  dateEl.textContent = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+  render();
+</script>
+</body>
+</html>
